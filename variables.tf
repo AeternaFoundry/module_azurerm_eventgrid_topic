@@ -94,11 +94,43 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.eventgrid_topics : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_topics : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_topics : (
+        v.input_schema == null || (contains(["CloudEventSchemaV1_0", "CustomEventSchema", "EventGridSchema"], v.input_schema))
+      )
+    ])
+    error_message = "must be one of: CloudEventSchemaV1_0, CustomEventSchema, EventGridSchema"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_topics : (
+        v.inbound_ip_rule == null || alltrue([for item in v.inbound_ip_rule : (item.action == null || (contains(["Allow"], item.action)))])
+      )
+    ])
+    error_message = "must be one of: Allow"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_topics : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
