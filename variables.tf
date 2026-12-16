@@ -81,6 +81,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.eventgrid_topics : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_topics : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -116,7 +124,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_topics : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -124,7 +140,7 @@ EOT
         v.input_schema == null || (contains(["CloudEventSchemaV1_0", "CustomEventSchema", "EventGridSchema"], v.input_schema))
       )
     ])
-    error_message = "must be one of: CloudEventSchemaV1_0, CustomEventSchema, EventGridSchema"
+    error_message = "must be one of: \"CloudEventSchemaV1_0\", \"CustomEventSchema\", \"EventGridSchema\""
   }
   validation {
     condition = alltrue([
@@ -132,7 +148,7 @@ EOT
         v.inbound_ip_rule == null || alltrue([for item in v.inbound_ip_rule : (item.action == null || (contains(["Allow"], item.action)))])
       )
     ])
-    error_message = "must be one of: Allow"
+    error_message = "must be one of: \"Allow\""
   }
   validation {
     condition = alltrue([
@@ -142,6 +158,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
